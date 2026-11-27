@@ -1,0 +1,4 @@
+reports/**/*.html linguist-generated=true
+reports/**/*.pdf linguist-generated=true
+docs/images/** linguist-documentation=true
+examples/*.ipynb linguist-documentation=true
