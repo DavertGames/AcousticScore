@@ -207,7 +207,7 @@ NumPy 2.5, SciPy 1.18 and Matplotlib 3.11; CI also targets Python 3.11.
 measurement-driven design.
 
 * GitHub: [github.com/DavertGames](https://github.com/DavertGames)
-* LinkedIn: [linkedin.com/in/your-profile](www.linkedin.com/in/davidgarcía-dspdeveloper) 
+* LinkedIn: [linkedin.com/in/davidgarcía-dspdeveloper](www.linkedin.com/in/davidgarcía-dspdeveloper) 
 
 ## License
 
