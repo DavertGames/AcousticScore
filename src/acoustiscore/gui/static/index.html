@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="acoustiscore-token" content="__TOKEN__">
+<title>AcoustiScore</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 64 64" aria-hidden="true">
+        <defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#22d3ee"/><stop offset="0.55" stop-color="#4f8cff"/><stop offset="1" stop-color="#8b5cf6"/>
+        </linearGradient></defs>
+        <rect width="64" height="64" rx="15" fill="#0b1226" stroke="rgba(120,150,255,.35)"/>
+        <g fill="url(#lg)">
+          <rect x="9" y="34" width="5" height="14" rx="2.5"/><rect x="17" y="24" width="5" height="24" rx="2.5"/>
+          <rect x="25" y="14" width="5" height="34" rx="2.5"/><rect x="33" y="20" width="5" height="28" rx="2.5"/>
+          <rect x="41" y="29" width="5" height="19" rx="2.5"/><rect x="49" y="37" width="5" height="11" rx="2.5"/>
+        </g>
+      </svg>
+      <div>
+        <div class="brand-name">Acousti<span>Score</span></div>
+        <div class="brand-tag">Measure, score, and improve your loudspeaker with DSP.</div>
+      </div>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="live" role="tab">Live analyzer</button>
+      <button class="tab-btn" data-tab="measure" role="tab">Measure &amp; score</button>
+      <button class="tab-btn" data-tab="about" role="tab">About</button>
+    </nav>
+    <div class="status" id="status"><span class="led"></span><span id="statusText">Idle</span></div>
+  </header>
+
+  <main>
+    <!-- ============================ LIVE ANALYZER ============================ -->
+    <section id="tab-live" class="tab active">
+      <aside class="side">
+        <div class="card">
+          <h3>Input</h3>
+          <label>Microphone / audio input
+            <select id="inputDevice"></select>
+          </label>
+          <div class="row2">
+            <label>Channel <select id="inputChannel"></select></label>
+            <label>Sample rate <select id="sampleRate"></select></label>
+          </div>
+          <div class="row2">
+            <button class="btn primary" id="btnStart">Start analyzer</button>
+            <button class="btn ghost" id="btnRefresh" title="Rescan audio devices">Refresh</button>
+          </div>
+          <p class="notice" id="audioNotice" hidden></p>
+        </div>
+
+        <div class="card">
+          <h3>Display</h3>
+          <div class="field"><span>Resolution</span>
+            <div class="seg" id="segMode">
+              <button data-v="fine">Fine</button><button data-v="1/12">1/12</button>
+              <button data-v="1/6">1/6</button><button data-v="1/3" class="on">1/3</button>
+            </div>
+          </div>
+          <div class="field"><span>Style</span>
+            <div class="seg" id="segStyle"><button data-v="line">Line</button><button data-v="bars" class="on">Bars</button></div>
+          </div>
+          <div class="field"><span>Averaging</span>
+            <div class="seg" id="segAvg">
+              <button data-v="fast" class="on">Fast</button><button data-v="slow">Slow</button><button data-v="inf">Infinite</button>
+            </div>
+          </div>
+          <div class="field"><span>Weighting</span>
+            <div class="seg" id="segWeight"><button data-v="Z" class="on">Z</button><button data-v="A">A</button><button data-v="C">C</button></div>
+          </div>
+          <div class="row2">
+            <label>FFT size <select id="fftSize"></select></label>
+            <label>Tilt <select id="tilt">
+              <option value="0">Flat (0 dB/oct)</option><option value="3">+3 dB/oct (flat FFT of pink)</option>
+              <option value="4.5">+4.5 dB/oct</option></select></label>
+          </div>
+          <div class="field"><span>Level range</span>
+            <div class="range-pair">
+              <input type="range" id="rangeTop" min="-30" max="20" step="5" value="0">
+              <input type="range" id="rangeBottom" min="-140" max="-40" step="5" value="-100">
+            </div>
+          </div>
+          <div class="row2">
+            <button class="btn ghost" id="btnPeak" title="Peak hold on/off">Peak hold: on</button>
+            <button class="btn ghost" id="btnResetPeaks" title="Clear the peak-hold line (P)">Reset peaks</button>
+          </div>
+          <div class="row2">
+            <button class="btn ghost" id="btnFreeze" title="Freeze the display (F)">Freeze</button>
+            <label>SPL offset (dB)
+              <input type="number" id="splOffset" step="0.1" placeholder="from calibrator"></label>
+          </div>
+        </div>
+      </aside>
+
+      <div class="stage">
+        <div class="plot-card">
+          <div class="plot-head">
+            <div class="readout" id="readout">Move the cursor over the spectrum</div>
+            <div class="legend"><span class="dot cyan"></span> level <span class="dot amber"></span> peak hold</div>
+          </div>
+          <div class="canvas-wrap"><canvas id="spectrum"></canvas></div>
+        </div>
+        <div class="plot-card small">
+          <div class="plot-head"><div class="plot-title">Spectrogram <span class="muted">(newest on top)</span></div></div>
+          <div class="canvas-wrap"><canvas id="spectrogram"></canvas></div>
+        </div>
+      </div>
+
+      <aside class="meters card">
+        <h3>Levels</h3>
+        <div class="meter-row">
+          <div class="meter"><div class="meter-bar"><div class="fill" id="fillPeak"></div><div class="tick" id="tickPeak"></div></div><div class="meter-label">PEAK</div></div>
+          <div class="meter"><div class="meter-bar"><div class="fill" id="fillRms"></div></div><div class="meter-label">RMS</div></div>
+          <div class="scale"><span>0</span><span>-12</span><span>-24</span><span>-36</span><span>-48</span><span>-60</span></div>
+        </div>
+        <div class="num"><span id="numPeak">-inf</span><small>dBFS peak</small></div>
+        <div class="num"><span id="numRms">-inf</span><small>dBFS rms</small></div>
+        <div class="num spl"><span id="numSpl">--</span><small>dB(A) SPL</small></div>
+        <div class="clip"><span class="led" id="clipLed"></span> CLIP</div>
+      </aside>
+    </section>
+
+    <!-- ============================ MEASURE & SCORE ============================ -->
+    <section id="tab-measure" class="tab">
+      <div class="measure-grid">
+        <div class="card">
+          <h3>Measurement setup</h3>
+          <div class="field"><span>Source</span>
+            <div class="seg" id="segSource"><button data-v="simulation" class="on">Simulation</button><button data-v="hardware">Real hardware</button></div>
+          </div>
+          <div id="boxSim">
+            <label>Virtual loudspeaker
+              <select id="simProfile">
+                <option value="ideal">ideal: flat, distortion-free</option>
+                <option value="bookshelf" selected>bookshelf: good ported 2-way</option>
+                <option value="fullrange">fullrange: small full-range driver</option>
+                <option value="budget">budget: weak bass, resonances, distortion</option>
+              </select></label>
+            <p class="hint">Runs the full pipeline without hardware, using a virtual speaker with a known response.</p>
+          </div>
+          <div id="boxHw" hidden>
+            <label>Measurement microphone input <select id="mInput"></select></label>
+            <div class="row3">
+              <label>Mic channel <input type="number" id="mMicCh" min="1" value="1"></label>
+              <label>Loopback ch. <input type="number" id="mLoopCh" min="0" value="0" title="0 = none"></label>
+              <label>Output ch. <input type="number" id="mOutCh" min="1" value="1"></label>
+            </div>
+            <label>Output device (to the amplifier) <select id="mOutput"></select></label>
+            <div class="row2">
+              <label>Calibration file <input type="file" id="calFile" accept=".txt,.cal,.csv"></label>
+              <label>SPL offset (dB) <input type="number" id="mSpl" step="0.1" placeholder="from calibrator"></label>
+            </div>
+            <label class="check"><input type="checkbox" id="ack">
+              <span>I understand: the amplifier output is <b>never</b> connected to the sound card, the volume is low, and
+              the first sweep is monitored.</span></label>
+          </div>
+          <div class="row3">
+            <label>Levels (dBFS) <input type="text" id="mLevels" value="-30, -20, -10"></label>
+            <label>Angles (deg) <input type="text" id="mAngles" value="0, 30, 60"></label>
+            <label>Sweep (s) <input type="number" id="mDur" min="2" max="12" step="1" value="4"></label>
+          </div>
+          <label class="check"><input type="checkbox" id="mNear" checked><span>Near-field sweep for bass extension</span></label>
+          <div class="row2">
+            <button class="btn primary" id="btnMeasure">Start measurement</button>
+            <button class="btn ghost" id="btnCancel" disabled>Cancel</button>
+          </div>
+          <div class="progress" id="progress" hidden><div class="bar"></div></div>
+          <pre class="log" id="log">Ready.</pre>
+        </div>
+
+        <div class="card results" id="results" hidden>
+          <h3>Result</h3>
+          <div class="score-row">
+            <div class="gauge">
+              <svg viewBox="0 0 120 120">
+                <defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient></defs>
+                <circle cx="60" cy="60" r="52" class="g-bg"/>
+                <circle cx="60" cy="60" r="52" class="g-fg" id="gaugeArc" transform="rotate(-90 60 60)"/>
+              </svg>
+              <div class="g-text"><b id="scoreNum">--</b><small>/ 100</small></div>
+            </div>
+            <div class="score-meta">
+              <div class="grade" id="scoreGrade">--</div>
+              <div class="muted" id="scoreUnc"></div>
+              <div class="chips" id="scoreChips"></div>
+            </div>
+          </div>
+          <div id="cats"></div>
+          <h4>What is missing? (prioritised)</h4>
+          <div id="findings"></div>
+          <p class="hint" id="resNotes"></p>
+          <div class="row2">
+            <button class="btn primary" id="btnOpenReport">Open full report</button>
+            <button class="btn ghost" id="btnOpenPdf">Open PDF</button>
+          </div>
+          <p class="hint" id="resFolder"></p>
+        </div>
+      </div>
+      <div class="card" id="reportCard" hidden>
+        <h3>Report</h3>
+        <iframe id="reportFrame" title="AcoustiScore report"></iframe>
+      </div>
+    </section>
+
+    <!-- ============================ ABOUT ============================ -->
+    <section id="tab-about" class="tab">
+      <div class="card about">
+        <svg class="logo big" viewBox="0 0 64 64" aria-hidden="true">
+          <rect width="64" height="64" rx="15" fill="#0b1226" stroke="rgba(120,150,255,.35)"/>
+          <g fill="url(#lg)">
+            <rect x="9" y="34" width="5" height="14" rx="2.5"/><rect x="17" y="24" width="5" height="24" rx="2.5"/>
+            <rect x="25" y="14" width="5" height="34" rx="2.5"/><rect x="33" y="20" width="5" height="28" rx="2.5"/>
+            <rect x="41" y="29" width="5" height="19" rx="2.5"/><rect x="49" y="37" width="5" height="11" rx="2.5"/>
+          </g>
+        </svg>
+        <h2>Acousti<span class="accent">Score</span> <small id="aboutVersion"></small></h2>
+        <p class="lead">Measure, score, and improve your loudspeaker with DSP.</p>
+        <p class="credit-big">Made by David García (DavertBlaze) · Medellín, Colombia · 2026</p>
+        <ul class="about-list">
+          <li><b>Live analyzer:</b> real-time spectrum (FFT, 1/3 to 1/48 octave), spectrogram, peak hold, A/C weighting and level meters, from any audio input.</li>
+          <li><b>Measure &amp; score:</b> swept-sine measurement in a normal room, time gating, distortion, phase, waterfall and a transparent 0-100 score with prioritised fixes.</li>
+          <li><b>Honest numbers:</b> every threshold shows its provenance; most are placeholders, not calibrated against listening tests.</li>
+        </ul>
+        <p class="hint"><b>Safety:</b> never connect an amplifier output directly to a sound card. Start at low volume.</p>
+        <p class="hint">Shortcuts: <kbd>Space</kbd> start/stop · <kbd>P</kbd> reset peaks · <kbd>F</kbd> freeze display. MIT license.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>Made by David García (DavertBlaze) · Medellín, Colombia · 2026</span>
+    <span class="muted" id="footVersion"></span>
+  </footer>
+</div>
+
+<dialog id="dlgWait">
+  <h3>Action needed</h3>
+  <p id="dlgMsg"></p>
+  <div class="row2"><button class="btn primary" id="dlgOk">Continue</button><button class="btn ghost" id="dlgCancel">Cancel measurement</button></div>
+</dialog>
+
+<script src="/viz.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

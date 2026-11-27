@@ -1,0 +1,126 @@
+# AcoustiScore, David García (DavertBlaze), Medellín, Colombia, 2024
+#
+# Default scoring configuration. EVERY number below is either:
+#   sourced     - taken from a standard/paper (cited in `references`);
+#   derived     - obtained empirically from data (state how);
+#   placeholder - an engineering starting point with NO published backing.
+#
+# At the time of writing all *thresholds* are placeholders: this tool has not
+# been calibrated against listening tests. The report prints the provenance
+# of every category. Replace the values (and the provenance) as you derive
+# your own; see docs/scoring.md for a suggested procedure.
+version: 1
+
+# Category weights. Missing categories (e.g. directivity without multi-angle
+# data) are dropped and the rest renormalised; the report shows the coverage.
+weights:
+  flatness: 0.25
+  extension: 0.15
+  distortion: 0.20
+  phase_gd: 0.10
+  resonances: 0.15
+  directivity: 0.15
+
+# Descriptive labels for the total score. NOT a standard.
+grades:
+  - [90, "Excellent"]
+  - [75, "Good"]
+  - [60, "Fair"]
+  - [40, "Poor"]
+  - [0, "Very poor"]
+
+categories:
+  flatness:
+    label: "Frequency response flatness"
+    band_hz: [100, 10000]
+    sigma_excellent_db: 1.0   # score 100 at or below this sigma
+    sigma_poor_db: 5.0        # score 0 at or above this sigma
+    provenance: {method: sourced, thresholds: placeholder}
+    references:
+      - "IEC 60268-5 (frequency-response measurement methods)"
+      - "Olive (2004): narrow-band deviation (see docs/olive.md)"
+    note: "Standard deviation (dB) of the 1/6-octave on-axis response on a log-frequency grid."
+
+  extension:
+    label: "Bass and treble extension"
+    bass_weight: 0.6
+    treble_weight: 0.4
+    reference_band_hz: [300, 10000]  # mean level used as 0 dB reference
+    bass_f3_best_hz: 50
+    bass_f3_worst_hz: 200
+    bass_f6_best_hz: 40
+    bass_f6_worst_hz: 150
+    treble_f3_best_hz: 18000
+    treble_f3_worst_hz: 8000
+    treble_f6_best_hz: 20000
+    treble_f6_worst_hz: 10000
+    provenance: {method: sourced, thresholds: placeholder}
+    references:
+      - "Olive (2004): LFX uses the -6 dB point re the 300 Hz-10 kHz mean (verify)"
+    note: "-3 dB and -6 dB points re the 300 Hz-10 kHz mean level, mapped linearly in log10(f)."
+
+  distortion:
+    label: "Harmonic distortion"
+    band_hz: [200, 4000]     # all of H2..H5 stay below 20 kHz up to 4 kHz
+    harmonic_weights: {2: 1.0, 3: 2.0, 4: 3.0, 5: 4.0}
+    wthd_best_db: -60        # 0.1 %
+    wthd_worst_db: -30       # 3 %
+    level_weighting: rank    # higher SPL steps weigh more (1,2,3,...)
+    provenance: {method: sourced, thresholds: placeholder}
+    references:
+      - "Farina (2000): harmonic separation method"
+      - "Geddes & Lee (2003): THD is a weak predictor of audibility (verify citation)"
+    note: "Order-weighted THD, power-averaged over the band, per level. Weights are a placeholder."
+
+  phase_gd:
+    label: "Phase smoothness and group delay"
+    gd_weight: 0.7
+    phase_weight: 0.3
+    gd_threshold_ms:         # PLACEHOLDER curve, not the Blauert & Laws values
+      - [100, 4.0]
+      - [500, 2.0]
+      - [1000, 1.5]
+      - [2000, 1.0]
+      - [4000, 0.8]
+      - [10000, 0.8]
+    gd_mean_excess_poor: 1.0       # mean exceedance ratio at which the score hits 0
+    phase_rms_best_deg: 0
+    phase_rms_poor_deg: 150
+    provenance: {method: derived, thresholds: placeholder}
+    references:
+      - "Blauert & Laws (1978): group-delay audibility (transcribe the real curve before use)"
+    note: "Excess (non-minimum-phase) group delay vs an audibility curve, plus RMS excess phase."
+
+  resonances:
+    label: "Resonances and decay"
+    band_hz: [100, 16000]
+    peaks_weight: 0.6
+    decay_weight: 0.4
+    prominence_ignore_db: 1.5
+    prominence_severe_db: 8.0
+    max_penalty_per_peak: 25.0
+    ringing_excess_best_db: 2.0
+    ringing_excess_poor_db: 10.0
+    provenance: {method: sourced, thresholds: placeholder}
+    references:
+      - "Toole & Olive (1988): audibility of resonances"
+    note: "Peak prominence vs a 1-octave baseline; excess ringing from CSD vs a smooth min-phase reference."
+
+  directivity:
+    label: "Directivity consistency"
+    band_hz: [500, 10000]
+    di_residual_best_db: 0.3
+    di_residual_poor_db: 1.5
+    irregularity_best_db: 0.25
+    irregularity_poor_db: 1.5
+    provenance: {method: sourced, thresholds: placeholder}
+    references:
+      - "ANSI/CTA-2034-A (full method needs 70 measurements; we use horizontal angles only)"
+    note: "Horizontal DI smoothness plus off-axis irregularity (lobing) vs a 1-octave moving average."
+
+# Measurement uncertainty of the total score (Monte Carlo on the response).
+uncertainty:
+  fr_sigma_db: 0.5          # placeholder; replace by measured repeatability
+  fr_sigma_no_cal_db: 1.5   # placeholder when no mic calibration is available
+  n_draws: 64
+  seed: 0

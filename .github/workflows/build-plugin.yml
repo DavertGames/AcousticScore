@@ -1,0 +1,44 @@
+name: Build plug-in
+
+# core-tests: builds and runs the dependency-free C++ DSP core (cheap, runs on every push).
+# plugin: builds the JUCE plug-in (VST3/AU/Standalone) on Windows and macOS; run it manually
+# from the Actions tab. NOT yet verified: expect to adjust the JUCE version on the first run.
+on:
+  push:
+    paths: ["plugin/**", "src/acoustiscore/gui/analyzer.py", "tests/test_plugin_core.py"]
+  workflow_dispatch:
+
+jobs:
+  core-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[dev]"
+      - name: C++ core tests
+        run: |
+          g++ -std=c++17 -O2 -Wall -Wextra -pedantic plugin/core/test_core.cpp -o /tmp/test_core
+          /tmp/test_core
+      - name: C++ core vs Python analyzer
+        run: pytest tests/test_plugin_core.py
+
+  plugin:
+    if: github.event_name == 'workflow_dispatch'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -S plugin -B build/plugin -DCMAKE_BUILD_TYPE=Release
+      - name: Build
+        run: cmake --build build/plugin --config Release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AcoustiScoreRTA-${{ matrix.os }}
+          path: build/plugin/AcoustiScoreRTA_artefacts/**
+          if-no-files-found: warn

@@ -1,0 +1,75 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "acoustiscore"
+dynamic = ["version"]
+description = "Measure, score, and improve your loudspeaker with DSP."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "David García (DavertBlaze)" }]
+keywords = ["loudspeaker", "audio", "dsp", "acoustics", "measurement", "swept-sine", "thd"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Multimedia :: Sound/Audio :: Analysis",
+    "Typing :: Typed",
+]
+dependencies = [
+    "numpy>=1.26",
+    "scipy>=1.11",
+    "matplotlib>=3.7",
+    "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+hardware = ["sounddevice>=0.4.6"]
+pdf = ["reportlab>=4.0"]
+pandas = ["pandas>=2.0"]
+gui = ["pywebview>=5.0", "sounddevice>=0.4.6", "reportlab>=4.0"]
+build = ["pyinstaller>=6.6", "pillow>=10"]
+dev = ["pytest>=8", "ruff>=0.5", "mypy>=1.10", "types-PyYAML", "reportlab>=4.0"]
+
+[project.scripts]
+acoustiscore = "acoustiscore.cli:main"
+
+[project.gui-scripts]
+acoustiscore-gui = "acoustiscore.gui.desktop:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "acoustiscore._version.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+acoustiscore = ["py.typed"]
+"acoustiscore.scoring" = ["*.yaml"]
+"acoustiscore.gui" = ["static/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 110  # a team-agreed limit, see CONTRIBUTING.md
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W"]
+
+[tool.ruff.lint.per-file-ignores]
+"src/acoustiscore/report/html.py" = ["E501"]  # embedded CSS
+
+[tool.mypy]
+python_version = "3.11"
+ignore_missing_imports = true
+warn_unused_ignores = true
+check_untyped_defs = true

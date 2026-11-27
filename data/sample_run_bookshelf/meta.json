@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "software_version": "0.2.0",
+  "name": "sim_bookshelf",
+  "spec": {
+    "fs": 48000,
+    "f_start": 20.0,
+    "f_end": 20000.0,
+    "duration_s": 3.0,
+    "fade_in_s": 0.05,
+    "fade_out_s": 0.005,
+    "level_dbfs": -20.0,
+    "pre_silence_s": 0.3,
+    "post_silence_s": 0.8,
+    "synchronized": true
+  },
+  "recordings": [
+    {
+      "file": "rec_a0_L-30.wav",
+      "angle_deg": 0.0,
+      "level_dbfs": -30.0,
+      "nearfield": false,
+      "label": "",
+      "has_loopback": false
+    },
+    {
+      "file": "rec_a0_L-20.wav",
+      "angle_deg": 0.0,
+      "level_dbfs": -20.0,
+      "nearfield": false,
+      "label": "",
+      "has_loopback": false
+    },
+    {
+      "file": "rec_a0_L-10.wav",
+      "angle_deg": 0.0,
+      "level_dbfs": -10.0,
+      "nearfield": false,
+      "label": "",
+      "has_loopback": false
+    },
+    {
+      "file": "rec_nf_L-30.wav",
+      "angle_deg": 0.0,
+      "level_dbfs": -30.0,
+      "nearfield": true,
+      "label": "",
+      "has_loopback": false
+    }
+  ],
+  "noise_file": "noise.wav",
+  "mic_cal_file": "mic_cal.txt",
+  "meta": {
+    "backend": "simulation:bookshelf",
+    "mic_spl_offset_db": 122.0,
+    "simulated": true,
+    "profile": "bookshelf",
+    "seed": 1
+  }
+}

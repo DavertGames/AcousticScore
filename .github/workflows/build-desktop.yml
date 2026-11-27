@@ -1,0 +1,70 @@
+name: Build desktop apps
+
+# Produces AcoustiScore for Windows (.exe) and macOS (.app / .dmg) on GitHub's own runners,
+# because PyInstaller cannot cross-compile. Run it from the Actions tab ("Run workflow")
+# or push a tag such as v0.2.0 to also attach the files to a GitHub Release.
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            name: windows
+          - os: macos-latest
+            name: macos
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ".[gui,build]"
+      - name: Icons
+        run: python packaging/make_icons.py
+      - name: Build with PyInstaller
+        run: pyinstaller --noconfirm --clean packaging/acoustiscore_gui.spec
+      - name: Package (Windows)
+        if: matrix.name == 'windows'
+        shell: pwsh
+        run: |
+          Compress-Archive -Path dist/AcoustiScore -DestinationPath dist/AcoustiScore-windows.zip -Force
+          if (Get-Command iscc -ErrorAction SilentlyContinue) { iscc packaging/installer.iss }
+      - name: Package (macOS)
+        if: matrix.name == 'macos'
+        run: |
+          hdiutil create -volname "AcoustiScore" -srcfolder dist/AcoustiScore.app -ov -format UDZO dist/AcoustiScore-macos.dmg
+          ditto -c -k --keepParent dist/AcoustiScore.app dist/AcoustiScore-macos-app.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AcoustiScore-${{ matrix.name }}
+          path: |
+            dist/AcoustiScore-windows.zip
+            dist/AcoustiScore-Setup.exe
+            dist/AcoustiScore-macos.dmg
+            dist/AcoustiScore-macos-app.zip
+          if-no-files-found: ignore
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: artifacts/*

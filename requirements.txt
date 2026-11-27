@@ -1,0 +1,6 @@
+# Runtime dependencies (pyproject.toml is the source of truth).
+# Optional extras: sounddevice (real hardware), reportlab (PDF reports).
+numpy>=1.26
+scipy>=1.11
+matplotlib>=3.7
+pyyaml>=6.0
